@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seu Guia Nutricional Personalizado</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .editable-field {
+            border: none;
+            border-bottom: 1px dashed #94a3b8;
+            background-color: transparent;
+            width: 100%;
+            padding: 2px 0;
+            transition: border-bottom-color 0.2s;
+        }
+        .editable-field:focus {
+            outline: none;
+            border-bottom-color: #fb923c;
+        }
+        .card {
+            background-color: white;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+            margin-bottom: 2rem;
+            border-top: 4px solid #fb923c;
+            position: relative;
+        }
+        .dynamic-item input {
+            padding-left: 0.5rem;
+        }
+
+        /* Controles de quebra de página */
+        .page-break-control {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 12px;
+            cursor: pointer;
+            z-index: 10;
+        }
+        
+        .page-break-control:hover {
+            background: #e2e8f0;
+        }
+        
+        .force-page-break {
+            page-break-before: always;
+            break-before: page;
+        }
+        
+        .no-page-break {
+            page-break-before: avoid;
+            break-before: avoid;
+        }
+
+        /* Estilo para observações */
+        .observacao {
+            background-color: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            padding: 12px 16px;
+            margin-top: 16px;
+            border-radius: 8px;
+        }
+
+        @media print {
+            .no-print { 
+                display: none !important; 
+            }
+            .page-break-control {
+                display: none !important;
+            }
+            body { 
+                background-color: white; 
+                font-size: 12px;
+                line-height: 1.3;
+                padding: 0.5cm !important;
+            }
+            .card { 
+                box-shadow: none; 
+                border: 1px solid #e2e8f0;
+                break-inside: avoid;
+                page-break-inside: avoid;
+                margin-bottom: 1rem;
+                padding: 1rem;
+            }
+            .editable-field { 
+                border-bottom: none !important; 
+            }
+            
+            .page-break-avoid { 
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            
+            section {
+                page-break-inside: avoid;
+            }
+            
+            .dynamic-container {
+                page-break-inside: avoid;
+            }
+            
+            .editable-field, input, textarea {
+                overflow-wrap: break-word;
+                word-wrap: break-word;
+            }
+            
+            .text-4xl { font-size: 20px !important; }
+            .text-3xl { font-size: 18px !important; }
+            .text-2xl { font-size: 16px !important; }
+            .text-xl { font-size: 14px !important; }
+            
+            .print-container {
+                max-width: none !important;
+                width: 100% !important;
+                margin: 0 !important;
+            }
+            
+            /* Aplicar quebras de página forçadas */
+            .force-page-break {
+                page-break-before: always !important;
+                break-before: page !important;
+            }
+
+            .observacao {
+                background-color: #fefce8 !important;
+                border: 1px solid #e2e8f0 !important;
+            }
+        }
+
+        .main-container {
+            max-width: 1000px !important;
+        }
+        
+        @media screen {
+            .card {
+                transition: transform 0.2s, box-shadow 0.2s;
+            }
+            .card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 10px 10px -5px rgb(0 0 0 / 0.04);
+            }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="main-container mx-auto print-container">
+
+        <!-- Cabeçalho e Introdução -->
+        <header class="text-center mb-10 page-break-avoid">
+            <input type="text" data-key="title_main" value="Seu Guia Nutricional Personalizado" class="editable-field text-4xl font-extrabold text-slate-800 mb-2 text-center w-full">
+            <input type="text" data-key="title_subtitle" value="Um Resumo do Nosso Encontro" class="editable-field text-2xl text-slate-600 text-center w-full">
+            <p class="text-slate-700 italic mt-6 max-w-2xl mx-auto leading-relaxed">
+                Olá <input type="text" data-key="nomePaciente" value="[Nome do Paciente]" class="editable-field font-semibold text-center w-48 inline-block">, Foi um prazer te receber e conversar sobre sua saúde e seus objetivos! Este documento foi feito com carinho para você, para que possamos juntos relembrar os pontos mais importantes do nosso atendimento e traçar o caminho para uma vida mais saudável e equilibrada.
+            </p>
+        </header>
+
+        <!-- Botões de Ação -->
+        <div class="no-print flex flex-wrap justify-between gap-4 mb-8 p-4 bg-white rounded-xl shadow-lg">
+            <button onclick="window.print()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-xl shadow-md transition duration-300">🖨️ Imprimir</button>
+            <button onclick="saveDataAsJSON()" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 px-4 rounded-xl shadow-md transition duration-300">💾 Salvar (JSON)</button>
+            <button onclick="saveDataAsTXT()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-xl shadow-md transition duration-300">📄 Baixar Modelo (TXT)</button>
+            <label class="flex-1 cursor-pointer bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-xl shadow-md transition duration-300 flex items-center justify-center">
+                📤 Carregar (JSON)
+                <input type="file" id="loadJson" accept=".json" class="hidden" onchange="loadJSON(event)">
+            </label>
+            <label class="flex-1 cursor-pointer bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-xl shadow-md transition duration-300 flex items-center justify-center">
+                📄 Carregar (TXT)
+                <input type="file" id="loadTxt" accept=".txt" class="hidden" onchange="loadTXT(event)">
+            </label>
+        </div>
+
+        <!-- Seus Dados Essenciais -->
+        <section class="card page-break-avoid" id="card-dados-essenciais">
+            <div class="page-break-control no-print" onclick="togglePageBreak('card-dados-essenciais')">🔗 Manter Junto</div>
+            <div class="flex items-center mb-4">
+                <span class="text-3xl mr-3">🧑‍⚕️</span>
+                <input type="text" data-key="title_dadosEssenciais" value="Seus Dados Essenciais" class="editable-field text-2xl font-bold text-slate-800 w-full">
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-slate-700 leading-tight">
+                <div class="flex items-baseline min-h-[2rem]"><input type="text" data-key="label_nomeCompleto" value="Nome Completo:" class="editable-field font-bold w-auto mr-2"> <input type="text" data-key="nomeCompleto" value="[Nome Completo do Paciente]" class="editable-field flex-grow"></div>
+                <div class="flex items-baseline min-h-[2rem]"><input type="text" data-key="label_dataConsulta" value="Data da Consulta:" class="editable-field font-bold w-auto mr-2"> <input type="text" data-key="dataConsulta" value="[Data da Consulta]" class="editable-field flex-grow"></div>
+                <div class="flex items-baseline min-h-[2rem]"><input type="text" data-key="label_nomeNutricionista" value="Sua Nutricionista:" class="editable-field font-bold w-auto mr-2"> <input type="text" data-key="nomeNutricionista" value="[Seu Nome]" class="editable-field flex-grow"></div>
+                <div class="flex items-baseline min-h-[2rem]"><input type="text" data-key="label_contatoNutricionista" value="Contato (Dúvidas Rápidas):" class="editable-field font-bold w-auto mr-2"> <input type="text" data-key="contatoNutricionista" value="[Seu WhatsApp ou E-mail]" class="editable-field flex-grow"></div>
+            </div>
+        </section>
+
+        <!-- Resumo da Conversa -->
+        <section class="card page-break-avoid" id="card-resumo-conversa">
+            <div class="page-break-control no-print" onclick="togglePageBreak('card-resumo-conversa')">🔗 Manter Junto</div>
+            <div class="flex items-center mb-4">
+                <span class="text-3xl mr-3">💬</span>
+                <input type="text" data-key="title_resumoConversa" value="Um Resumo da Nossa Conversa" class="editable-field text-2xl font-bold text-slate-800 w-full">
+            </div>
+            <div class="space-y-4">
+                <div class="min-h-[3rem]">
+                    <input type="text" data-key="label_habitosAtuais" value="Seus hábitos alimentares atuais:" class="editable-field font-semibold text-slate-600 w-full mb-1">
+                    <textarea data-key="habitosAtuais" class="editable-field w-full resize-none p-1 overflow-hidden leading-relaxed" oninput="autoResizeTextarea(this)">Sua alimentação é descrita como "aleatória e sem disciplina".</textarea>
+                </div>
+                <div class="min-h-[3rem]">
+                    <input type="text" data-key="label_rotinaVida" value="Sua rotina e estilo de vida:" class="editable-field font-semibold text-slate-600 w-full mb-1">
+                    <textarea data-key="rotinaVida" class="editable-field w-full resize-none p-1 overflow-hidden leading-relaxed" oninput="autoResizeTextarea(this)">Ao passar mais tempo em casa e trabalhar menos, o hábito de beliscar muito ao longo do dia inteiro foi incorporado.</textarea>
+                </div>
+                <div class="min-h-[3rem]">
+                    <input type="text" data-key="label_motivoConsulta" value="O que te trouxe para a consulta:" class="editable-field font-semibold text-slate-600 w-full mb-1">
+                    <textarea data-key="motivoConsulta" class="editable-field w-full resize-none p-1 overflow-hidden leading-relaxed" oninput="autoResizeTextarea(this)">O serviço foi procurado com o objetivo principal de melhorar a alimentação, buscando a melhora da estética e a diminuição da gordura corporal.</textarea>
+                </div>
+            </div>
+            <p class="text-sm text-slate-500 mt-6 italic border-t pt-4 leading-relaxed">Este guia foi elaborado para consolidar todas as orientações, objetivos e planos definidos em nossa consulta, servindo como seu roteiro principal para as próximas semanas.</p>
+        </section>
+
+        <!-- Guia Rápido -->
+        <div class="p-6 bg-orange-50 border-2 border-orange-200 rounded-3xl mb-8 page-break-avoid" id="card-guia-rapido">
+            <div class="page-break-control no-print" onclick="togglePageBreak('card-guia-rapido')">🔗 Manter Junto</div>
+            <input type="text" data-key="title_guiaRapido" value="GUIA RÁPIDO DO PACIENTE" class="editable-field text-3xl font-bold text-center text-orange-600 mb-4 w-full">
+            <input type="text" data-key="subtitle_guiaRapido" value="REORGANIZAÇÃO DE HÁBITOS E FOCO ALIMENTAR" class="editable-field text-center text-orange-700 font-medium w-full">
+        </div>
+
+        <!-- Motivações e Necessidade de Mudança -->
+        <section class="card page-break-avoid" id="card-motivacoes">
+            <div class="page-break-control no-print" onclick="togglePageBreak('card-motivacoes')">🔗 Manter Junto</div>
+            <input type="text" data-key="title_motivacoes" value="I. Nossas Motivações e a Necessidade de Mudança" class="editable-field text-2xl font-bold text-slate-800 mb-4 w-full">
+            <input type="text" data-key="subtitle_motivacoes" value="Sua Situação Atual e Insatisfações:" class="editable-field mb-4 text-slate-600 w-full">
+            <ul id="lista-motivacoes" data-key-prefix="motivacao_item" class="dynamic-container list-disc list-inside space-y-2 text-slate-700 leading-relaxed">
+                <!-- Itens dinâmicos -->
+            </ul>
+            <button onclick="addItem('lista-motivacoes', 'motivacao_item', 'Nova Motivação')" class="no-print mt-2 text-sky-600 hover:text-sky-800 text-sm font-medium">+ Adicionar Item</button>
+        </section>
+
+        <!-- O Grande Objetivo Imediato -->
+        <section class="card page-break-avoid" id="card-objetivo-imediato">
+            <div class="page-break-control no-print" onclick="togglePageBreak('card-objetivo-imediato')">🔗 Manter Junto</div>
+            <input type="text" data-key="title_objetivoImediato" value="II. O Grande Objetivo Imediato (Próximas 3 Semanas)" class="editable-field text-2xl font-bold text-slate-800 mb-4 w-full">
+            <input type="text" data-key="subtitle_objetivoImediato" value="O foco principal para este período exige atenção bastante grande para quebrar o hábito estabelecido de beliscar:" class="editable-field mb-4 text-slate-600 w-full">
+            <ul id="lista-objetivos-imediato" data-key-prefix="objetivo_imediato_item" class="dynamic-container list-disc list-inside space-y-2 text-slate-700 bg-amber-50 p-4 rounded-xl leading-relaxed">
+                <!-- Itens dinâmicos -->
+            </ul>
+            <button onclick="addItem('lista-objetivos-imediato', 'objetivo_imediato_item', 'Novo Item')" class="no-print mt-2 text-sky-600 hover:text-sky-800 text-sm font-medium">+ Adicionar Item</button>
+        </section>
+
+        <!-- Plano Alimentar Detalhado -->
+        <section class="card page-break-avoid" id="card-plano-alimentar">
+            <div class="page-break-control no-print" onclick="togglePageBreak('card-plano-alimentar')">🔗 Manter Junto</div>
+            <input type="text" data-key="title_planoAlimentar" value="III. Plano Alimentar Detalhado (Quatro Refeições)" class="editable-field text-2xl font-bold text-slate-800 mb-6 w-full">
+            
+            <!-- Café da Manhã - AGORA EM FORMATO DE LISTA -->
+            <div class="mb-8 page-break-avoid">
+                <input type="text" data-key="title_cafeManha" value="1. Café da Manhã" class="editable-field text-xl font-bold text-orange-600 mb-3 w-full">
+                <ul id="lista-cafe-manha" data-key-prefix="cafe_manha_item" class="dynamic-container list-disc list-inside space-y-2 text-slate-700 leading-relaxed">
+                    <!-- Itens dinâmicos -->
+                </ul>
+                <button onclick="addItem('lista-cafe-manha', 'cafe_manha_item', 'Novo Item')" class="no-print mt-2 text-sky-600 hover:text-sky-800 text-sm font-medium">+ Adicionar Item</button>
+                
+                <!-- Observação do Café da Manhã -->
+                <div class="observacao mt-4">
+                    <input type="text" data-key="label_observacao_cafe" value="Observação:" class="editable-field font-semibold text-amber-800 w-full mb-1">
+                    <textarea data-key="observacao_cafe" class="editable-field w-full resize-none p-1 overflow-hidden leading-relaxed" oninput="autoResizeTextarea(this)">Não beliscar entre o café da manhã e o almoço.</textarea>
+                </div>
+            </div>
+
+            <!-- Almoço -->
+            <div class="mb-8 page-break-avoid">
+                <input type="text" data-key="title_almoco" value="2. Almoço (Entre 12h e 13h)" class="editable-field text-xl font-bold text-orange-600 mb-3 w-full">
+                <ul id="lista-almoco" data-key-prefix="almoco_item" class="dynamic-container list-disc list-inside space-y-2 text-slate-700 leading-relaxed">
+                    <!-- Itens dinâmicos -->
+                </ul>
+                <button onclick="addItem('lista-almoco', 'almoco_item', 'Novo Item')" class="no-print mt-2 text-sky-600 hover:text-sky-800 text-sm font-medium">+ Adicionar Item</button>
+                
+                <!-- Observação do Almoço -->
+                <div class="observacao mt-4">
+                    <input type="text" data-key="label_observacao_almoco" value="Observação:" class="editable-field font-semibold text-amber-800 w-full mb-1">
+                    <textarea data-key="observacao_almoco" class="editable-field w-full resize-none p-1 overflow-hidden leading-relaxed" oninput="autoResizeTextarea(this)">Controlar a quantidade de azeite, pois é uma fonte de energia que aumenta o consumo energético.</textarea>
+                </div>
+            </div>
+
+            <!-- Pré-Treino -->
+            <div class="mb-8 page-break-avoid">
+                <input type="text" data-key="title_preTreino" value="3. Pré-Treino (Entre 16h30 e 17h)" class="editable-field text-xl font-bold text-orange-600 mb-3 w-full">
+                <input type="text" data-key="subtitle_preTreino" value="Esta refeição deve ser feita antes do seu treino, que ocorre entre 18h e 19h." class="editable-field mb-2 text-slate-600 w-full">
+                <ul id="lista-pre-treino" data-key-prefix="pre_treino_item" class="dynamic-container list-disc list-inside space-y-2 text-slate-700 leading-relaxed">
+                    <!-- Itens dinâmicos -->
+                </ul>
+                <button onclick="addItem('lista-pre-treino', 'pre_treino_item', 'Novo Item')" class="no-print mt-2 text-sky-600 hover:text-sky-800 text-sm font-medium">+ Adicionar Item</button>
+                
+                <!-- Observação do Pré-Treino -->
+                <div class="observacao mt-4">
+                    <input type="text" data-key="label_observacao_pre_treino" value="Observação:" class="editable-field font-semibold text-amber-800 w-full mb-1">
+                    <textarea data-key="observacao_pre_treino" class="editable-field w-full resize-none p-1 overflow-hidden leading-relaxed" oninput="autoResizeTextarea(this)">Não beliscar entre o almoço e o pré-treino.</textarea>
+                </div>
+            </div>
+
+            <!-- Refeição Noturna -->
+            <div class="page-break-avoid">
+                <input type="text" data-key="title_jantar" value="4. Refeição Noturna (Pós-Treino)" class="editable-field text-xl font-bold text-orange-600 mb-3 w-full">
+                <input type="text" data-key="subtitle_jantar" value="Comer somente quando sentir fome após o treino. É importante observar os sinais de saciedade." class="editable-field mb-2 text-slate-600 w-full">
+                <ul id="lista-jantar" data-key-prefix="jantar_item" class="dynamic-container list-disc list-inside space-y-2 text-slate-700 leading-relaxed">
+                    <!-- Itens dinâmicos -->
+                </ul>
+                <button onclick="addItem('lista-jantar', 'jantar_item', 'Novo Item')" class="no-print mt-2 text-sky-600 hover:text-sky-800 text-sm font-medium">+ Adicionar Item</button>
+                
+                <!-- Observação do Jantar -->
+                <div class="observacao mt-4">
+                    <input type="text" data-key="label_observacao_jantar" value="Observação:" class="editable-field font-semibold text-amber-800 w-full mb-1">
+                    <textarea data-key="observacao_jantar" class="editable-field w-full resize-none p-1 overflow-hidden leading-relaxed" oninput="autoResizeTextarea(this)">Preparar a refeição com o mínimo de azeite possível.</textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- Princípios Fundamentais -->
+        <section class="card page-break-avoid" id="card-principios">
+            <div class="page-break-control no-print" onclick="togglePageBreak('card-principios')">🔗 Manter Junto</div>
+             <input type="text" data-key="title_principios" value="IV. Princípios Fundamentais para o Sucesso" class="editable-field text-2xl font-bold text-slate-800 mb-4 w-full">
+             <input type="text" data-key="subtitle_principios" value="Estes princípios devem guiar todas as suas ações diárias:" class="editable-field mb-4 text-slate-600 w-full">
+             <div class="space-y-4">
+                 <div class="bg-blue-50 p-4 rounded-xl">
+                     <input type="text" data-key="label_principioAgua" value="Prioridade à Água (Hidratação)" class="editable-field font-bold text-blue-800 w-full mb-1">
+                     <input type="text" data-key="principioAgua" value="Beba água ao longo do dia e não espere ter sede. A meta é de 1,5 litro por dia." class="editable-field">
+                 </div>
+                 <div class="bg-green-50 p-4 rounded-xl">
+                     <input type="text" data-key="label_principioAzeite" value="Organização e Preparo (Azeite)" class="editable-field font-bold text-green-800 w-full mb-1">
+                     <input type="text" data-key="principioAzeite" value="Observe a quantidade de azeite que está sendo utilizada no preparo das refeições." class="editable-field">
+                 </div>
+                 <div class="bg-purple-50 p-4 rounded-xl">
+                     <input type="text" data-key="label_principioVariedade" value="Variedade" class="editable-field font-bold text-purple-800 w-full mb-1">
+                     <input type="text" data-key="principioVariedade" value="Quanto mais colorido o seu prato estiver, mais nutrientes você estará explorando." class="editable-field">
+                 </div>
+                 <div class="bg-yellow-50 p-4 rounded-xl">
+                     <input type="text" data-key="label_principioConsciente" value="Alimentação Consciente" class="editable-field font-bold text-yellow-800 w-full mb-1">
+                     <input type="text" data-key="principioConsciente" value="Coma devagar, saboreie a comida e perceba o momento em que atinge a saciedade." class="editable-field">
+                 </div>
+             </div>
+        </section>
+
+        <!-- Nosso Grande Objetivo Juntos -->
+        <section class="card page-break-avoid" id="card-grande-objetivo">
+            <div class="page-break-control no-print" onclick="togglePageBreak('card-grande-objetivo')">🔗 Manter Junto</div>
+            <div class="flex items-center mb-4">
+                <span class="text-3xl mr-3">🎯</span>
+                <input type="text" data-key="title_grandeObjetivo" value="Nosso Grande Objetivo Juntos" class="editable-field text-2xl font-bold text-slate-800 w-full">
+            </div>
+            <div>
+                <input type="text" data-key="label_objetivoPrincipal" value="Objetivo Principal (Nosso Norte):" class="editable-field font-semibold text-slate-600 w-full mb-1">
+                <textarea data-key="objetivoPrincipalGrande" class="editable-field w-full resize-none p-1 bg-amber-50 overflow-hidden leading-relaxed" oninput="autoResizeTextarea(this)">Alcançar 8kg de perda de peso de forma saudável em 3 meses, com foco em reeducação alimentar.</textarea>
+            </div>
+            <div class="mt-4">
+                <input type="text" data-key="label_outrosObjetivos" value="Outros Objetivos Importantes:" class="editable-field font-semibold text-slate-600 w-full mb-1">
+                <ul id="lista-objetivos" data-key-prefix="objetivo_item" class="dynamic-container space-y-1 list-disc list-inside leading-relaxed">
+                    <!-- Itens dinâmicos -->
+                </ul>
+                <button onclick="addItem('lista-objetivos', 'objetivo_item', 'Novo Objetivo')" class="no-print mt-2 text-sky-600 hover:text-sky-800 text-sm font-medium">+ Adicionar Objetivo</button>
+            </div>
+        </section>
+
+        <!-- Sua Saúde em Foco -->
+        <section class="card page-break-avoid" id="card-saude-foco">
+            <div class="page-break-control no-print" onclick="togglePageBreak('card-saude-foco')">🔗 Manter Junto</div>
+            <div class="flex items-center mb-4">
+                <span class="text-3xl mr-3">🩺</span>
+                <input type="text" data-key="title_saudeFoco" value="Sua Saúde em Foco" class="editable-field text-2xl font-bold text-slate-800 w-full">
+            </div>
+            <div>
+                <input type="text" data-key="label_condicoesSaude" value="Condições de Saúde Relevantes:" class="editable-field font-semibold text-slate-600 w-full mb-1">
+                <ul id="lista-condicoes" data-key-prefix="condicao_saude" class="dynamic-container space-y-1 list-disc list-inside leading-relaxed">
+                    <!-- Itens dinâmicos -->
+                </ul>
+                <button onclick="addItem('lista-condicoes', 'condicao_saude', 'Nova Condição')" class="no-print mt-2 text-sky-600 hover:text-sky-800 text-sm font-medium">+ Adicionar Condição</button>
+            </div>
+            <div class="mt-4">
+                <input type="text" data-key="label_sintomas" value="Sintomas ou Queixas Atuais:" class="editable-field font-semibold text-slate-600 w-full mb-1">
+                <ul id="lista-sintomas" data-key-prefix="sintoma" class="dynamic-container space-y-1 list-disc list-inside leading-relaxed">
+                    <!-- Itens dinâmicos -->
+                </ul>
+                <button onclick="addItem('lista-sintomas', 'sintoma', 'Novo Sintoma')" class="no-print mt-2 text-sky-600 hover:text-sky-800 text-sm font-medium">+ Adicionar Sintoma</button>
+            </div>
+        </section>
+
+        <!-- Rodapé -->
+        <footer class="text-center mt-10 p-6 border-t border-slate-200 text-slate-500 no-print">
+            <p>Este guia é o nosso ponto de partida. A jornada é sua, e eu estou aqui para te apoiar em cada etapa!</p>
+        </footer>
+    </div>
+
+    <script>
+        // Função para alternar quebra de página
+        function togglePageBreak(cardId) {
+            const card = document.getElementById(cardId);
+            const control = card.querySelector('.page-break-control');
+            
+            if (card.classList.contains('force-page-break')) {
+                // Remover quebra forçada
+                card.classList.remove('force-page-break');
+                control.textContent = '🔗 Manter Junto';
+                control.style.background = '#f1f5f9';
+            } else if (card.classList.contains('no-page-break')) {
+                // Adicionar quebra forçada
+                card.classList.remove('no-page-break');
+                card.classList.add('force-page-break');
+                control.textContent = '📄 Quebrar Página';
+                control.style.background = '#dbeafe';
+            } else {
+                // Manter junto (evitar quebra)
+                card.classList.add('no-page-break');
+                control.textContent = '⛔ Evitar Quebra';
+                control.style.background = '#fef3c7';
+            }
+        }
+
+        // Lógica de salvar, carregar e itens dinâmicos
+        const PROFISSIONAL_INICIAIS = "NT"; 
+
+        const INITIAL_DATA = {
+            title_main: "Seu Guia Nutricional Personalizado",
+            title_subtitle: "Um Resumo do Nosso Encontro",
+            nomePaciente: "[Nome do Paciente]",
+
+            title_dadosEssenciais: "Seus Dados Essenciais",
+            label_nomeCompleto: "Nome Completo:",
+            nomeCompleto: "[Nome Completo do Paciente]",
+            label_dataConsulta: "Data da Consulta:",
+            dataConsulta: "[Data da Consulta]",
+            label_nomeNutricionista: "Sua Nutricionista:",
+            nomeNutricionista: "[Seu Nome]",
+            label_contatoNutricionista: "Contato (Dúvidas Rápidas):",
+            contatoNutricionista: "[Seu WhatsApp ou E-mail]",
+
+            title_resumoConversa: "Um Resumo da Nossa Conversa",
+            label_habitosAtuais: "Seus hábitos alimentares atuais:",
+            habitosAtuais: "Sua alimentação é descrita como 'aleatória e sem disciplina'.",
+            label_rotinaVida: "Sua rotina e estilo de vida:",
+            rotinaVida: "Ao passar mais tempo em casa e trabalhar menos, o hábito de beliscar muito ao longo do dia inteiro foi incorporado.",
+            label_motivoConsulta: "O que te trouxe para a consulta:",
+            motivoConsulta: "O serviço foi procurado com o objetivo principal de melhorar a alimentação, buscando a melhora da estética e a diminuição da gordura corporal.",
+
+            title_guiaRapido: "GUIA RÁPIDO DO PACIENTE",
+            subtitle_guiaRapido: "REORGANIZAÇÃO DE HÁBITOS E FOCO ALIMENTAR",
+
+            title_motivacoes: "I. Nossas Motivações e a Necessidade de Mudança",
+            subtitle_motivacoes: "Sua Situação Atual e Insatisfações:",
+            motivacao_item: [
+                "Insatisfação Pessoal: As roupas não servem mais.",
+                "Hábito Desorganizado: Sua alimentação é descrita como aleatória e sem disciplina.",
+                "A Rota da Dispensa: O hábito de beliscar muito ao longo do dia foi incorporado.",
+                "Atividade Física: Atualmente, você não está fazendo atividade física."
+            ],
+
+            title_objetivoImediato: "II. O Grande Objetivo Imediato (Próximas 3 Semanas)",
+            subtitle_objetivoImediato: "O foco principal para este período exige atenção bastante grande para quebrar o hábito estabelecido de beliscar:",
+            objetivo_imediato_item: [
+                "Organizar a alimentação.",
+                "Realizar quatro refeições por dia.",
+                "Fundamental: Fazer essas refeições sem nenhum belisco entre elas."
+            ],
+
+            title_planoAlimentar: "III. Plano Alimentar Detalhado (Quatro Refeições)",
+            
+            // Café da Manhã - AGORA EM FORMATO DE LISTA
+            title_cafeManha: "1. Café da Manhã",
+            cafe_manha_item: [
+                "Medicação: Tomar o Sintroide e esperar 30 minutos.",
+                "Hidratação/Início: Após 30 minutos, tomar café preto sem açúcar.",
+                "Refeição (8h30 - 9h): ½ mamão-papaia + 2 ovos + 1 fatia de queijo branco + Café com leite semi-desnatado sem açúcar"
+            ],
+            label_observacao_cafe: "Observação:",
+            observacao_cafe: "Não beliscar entre o café da manhã e o almoço.",
+
+            // Almoço
+            title_almoco: "2. Almoço (Entre 12h e 13h)",
+            almoco_item: [
+                "Carboidratos: Variar entre arroz e feijão, quinoa, batata doce ou batata inglesa.",
+                "Vegetais/Salada: Incluir salada crua ou vegetal cozido, buscando preencher metade do prato.",
+                "Proteína: Uma proteína animal habitual, com sugestão de filé de suíno também.",
+                "Sobremesa: Laranja, mexerica ou laranja lima."
+            ],
+            label_observacao_almoco: "Observação:",
+            observacao_almoco: "Controlar a quantidade de azeite, pois é uma fonte de energia que aumenta o consumo energético.",
+
+            // Pré-Treino
+            title_preTreino: "3. Pré-Treino (Entre 16h30 e 17h)",
+            subtitle_preTreino: "Esta refeição deve ser feita antes do seu treino, que ocorre entre 18h e 19h.",
+            pre_treino_item: [
+                "Opção 1: 1 scoop de whey com uma fruta congelada, batido no liquidificador.",
+                "Opção 2: Tapioca com queijo.",
+                "Opção 3: Tapioca com mel e banana."
+            ],
+            label_observacao_pre_treino: "Observação:",
+            observacao_pre_treino: "Não beliscar entre o almoço e o pré-treino.",
+
+            // Refeição Noturna
+            title_jantar: "4. Refeição Noturna (Pós-Treino)",
+            subtitle_jantar: "Comer somente quando sentir fome após o treino. É importante observar os sinais de saciedade.",
+            jantar_item: [
+                "Base do Prato: Verduras cruas ou cozidas, sendo as cruas preferenciais.",
+                "Adicionais na Salada: Queijo parmesão ralado, sementes de abóbora ou sementes de girassol.",
+                "Proteína Magra: Combinar com proteína animal magra, como filé de suíno, carne moída ou atum."
+            ],
+            label_observacao_jantar: "Observação:",
+            observacao_jantar: "Preparar a refeição com o mínimo de azeite possível.",
+
+            title_principios: "IV. Princípios Fundamentais para o Sucesso",
+            subtitle_principios: "Estes princípios devem guiar todas as suas ações diárias:",
+            label_principioAgua: "Prioridade à Água (Hidratação)",
+            principioAgua: "Beba água ao longo do dia e não espere ter sede. A meta é de 1,5 litro por dia.",
+            label_principioAzeite: "Organização e Preparo (Azeite)",
+            principioAzeite: "Observe a quantidade de azeite que está sendo utilizada no preparo das refeições.",
+            label_principioVariedade: "Variedade",
+            principioVariedade: "Quanto mais colorido o seu prato estiver, mais nutrientes você estará explorando.",
+            label_principioConsciente: "Alimentação Consciente",
+            principioConsciente: "Coma devagar, saboreie a comida e perceba o momento em que atinge a saciedade.",
+
+            title_grandeObjetivo: "Nosso Grande Objetivo Juntos",
+            label_objetivoPrincipal: "Objetivo Principal (Nosso Norte):",
+            objetivoPrincipalGrande: "Alcançar 8kg de perda de peso de forma saudável em 3 meses, com foco em reeducação alimentar.",
+            label_outrosObjetivos: "Outros Objetivos Importantes:",
+            objetivo_item: [
+                "Melhorar a qualidade do sono.",
+                "Aumentar a ingestão de vegetais e frutas diariamente.",
+                "Reduzir o consumo de alimentos ultraprocessados.",
+                "Ter mais disposição para o dia a dia."
+            ],
+
+            title_saudeFoco: "Sua Saúde em Foco",
+            label_condicoesSaude: "Condições de Saúde Relevantes:",
+            condicao_saude: [
+                "Resistência à Insulina (confirmado por exames recentes).",
+                "Desconforto gastrointestinal frequente (distensão abdominal, gases).",
+                "Histórico familiar de diabetes tipo 2."
+            ],
+            label_sintomas: "Sintomas ou Queixas Atuais:",
+            sintoma: [
+                "Fadiga constante e dificuldade de concentração.",
+                "Ansiedade em relação à comida, especialmente à noite.",
+                "Dores de cabeça ocasionais."
+            ]
+        };
+
+        const DYNAMIC_ITEM_TEMPLATE = (prefix, value) => `
+            <li class="flex items-center space-x-2 dynamic-item">
+                <span class="text-orange-400">•</span>
+                <input type="text" data-key-prefix="${prefix}" value="${String(value).replace(/"/g, '&quot;')}" class="editable-field flex-grow">
+                <button onclick="removeItem(this)" class="no-print text-red-500 hover:text-red-700 font-bold ml-2 text-xl leading-none px-2 rounded-full hover:bg-red-100">&times;</button>
+            </li>`;
+
+        function appendDynamicItem(container, prefix, value) {
+            container.insertAdjacentHTML('beforeend', DYNAMIC_ITEM_TEMPLATE(prefix, value));
+        }
+
+        function addItem(containerId, prefix, defaultValue) {
+            const container = document.getElementById(containerId);
+            if (container) appendDynamicItem(container, prefix, defaultValue);
+        }
+
+        function removeItem(button) {
+            button.closest('li').remove();
+        }
+
+        function collectData() {
+            const data = {};
+            document.querySelectorAll('[data-key]').forEach(el => { 
+                if (el.tagName.toLowerCase() === 'textarea') {
+                    data[el.dataset.key] = el.value;
+                } else {
+                    data[el.dataset.key] = el.value;
+                }
+            });
+            
+            document.querySelectorAll('.dynamic-container').forEach(container => {
+                const prefix = container.dataset.keyPrefix;
+                data[prefix] = Array.from(container.querySelectorAll(`[data-key-prefix="${prefix}"]`)).map(input => input.value);
+            });
+            return data;
+        }
+
+        function applyData(data) {
+            for (const key in data) {
+                if (Array.isArray(data[key])) {
+                    const container = document.querySelector(`[data-key-prefix="${key}"]`);
+                    if (container) {
+                        container.innerHTML = '';
+                        data[key].forEach(value => appendDynamicItem(container, key, value));
+                    }
+                } else {
+                    const el = document.querySelector(`[data-key="${key}"]`);
+                    if (el) {
+                        el.value = data[key];
+                        if (el.tagName.toLowerCase() === 'textarea') {
+                            autoResizeTextarea(el);
+                        }
+                    }
+                }
+            }
+        }
+
+        function saveDataAsJSON() {
+            const data = collectData();
+            const json = JSON.stringify(data, null, 2);
+            const nomePaciente = data.nomePaciente || "Paciente";
+            const iniciais = nomePaciente.split(' ').map(n => n[0]).join('').toUpperCase();
+            const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+            const fileName = `${PROFISSIONAL_INICIAIS}_${iniciais}_${dateStr}.json`;
+            
+            const blob = new Blob([json], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = fileName;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+
+        function saveDataAsTXT() {
+            const data = collectData();
+            let txtContent = "# Modelo de Guia Nutricional\n# Preencha os valores após os dois pontos e carregue o arquivo.\n\n";
+
+            const allKeys = Object.keys(INITIAL_DATA);
+
+            allKeys.forEach(key => {
+                if (Array.isArray(data[key])) {
+                    txtContent += `# Para a seção '${key}', adicione várias linhas começando com '${key}:'.\n`;
+                    data[key].forEach(item => {
+                        txtContent += `${key}: ${item}\n`;
+                    });
+                } else {
+                    txtContent += `${key}: ${data[key] || ''}\n`;
+                }
+                if (document.querySelector(`textarea[data-key="${key}"]`)) {
+                    txtContent += `\n`; 
+                }
+            });
+
+            const nomePaciente = data.nomePaciente || "Paciente";
+            const iniciais = nomePaciente.split(' ').map(n => n[0]).join('').toUpperCase();
+            const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+            const fileName = `Modelo_${PROFISSIONAL_INICIAIS}_${iniciais}_${dateStr}.txt`;
+
+            const blob = new Blob([txtContent], { type: 'text/plain;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = fileName;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+
+        function loadJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try { 
+                    const data = JSON.parse(e.target.result);
+                    applyData(data); 
+                }
+                catch (err) { 
+                    alert("Erro ao carregar JSON. Verifique se o arquivo é válido."); 
+                    console.error(err); 
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function loadTXT(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try { 
+                    const data = parseTXT(e.target.result);
+                    applyData(data); 
+                }
+                catch (err) { 
+                    alert("Erro ao carregar TXT. Verifique se o arquivo está no formato correto."); 
+                    console.error(err); 
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function parseTXT(text) {
+            const data = {};
+            const lines = text.split('\n');
+            let lastKey = null;
+
+            const validKeys = new Set();
+            document.querySelectorAll('[data-key], [data-key-prefix]').forEach(el => {
+                if (el.dataset.key) validKeys.add(el.dataset.key);
+                if (el.dataset.keyPrefix) validKeys.add(el.dataset.keyPrefix);
+            });
+            
+            const dynamicKeys = new Set();
+            document.querySelectorAll('.dynamic-container').forEach(el => {
+                dynamicKeys.add(el.dataset.keyPrefix);
+            });
+
+            const textAreaKeys = new Set();
+            document.querySelectorAll('textarea[data-key]').forEach(el => {
+                textAreaKeys.add(el.dataset.key);
+            });
+
+            lines.forEach(line => {
+                if (line.trim().startsWith('#') || line.trim() === '') return;
+
+                const parts = line.split(/:(.*)/s);
+                const key = parts.length > 1 && validKeys.has(parts[0].trim()) ? parts[0].trim() : null;
+
+                if (key) {
+                    const value = parts[1].trim();
+                    lastKey = key;
+                    if (dynamicKeys.has(key)) {
+                        if (!data[key]) data[key] = [];
+                        data[key].push(value);
+                    } else {
+                        data[key] = value;
+                    }
+                } else if (lastKey && textAreaKeys.has(lastKey)) {
+                    data[lastKey] += '\n' + line.trim();
+                }
+            });
+            return data;
+        }
+
+        function autoResizeTextarea(element) {
+            element.style.height = 'auto';
+            element.style.height = (element.scrollHeight) + 'px';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            applyData(INITIAL_DATA);
+            document.querySelectorAll('textarea.editable-field').forEach(textarea => {
+                autoResizeTextarea(textarea);
+                textarea.addEventListener('input', () => autoResizeTextarea(textarea));
+            });
+        });
+    </script>
+</body>
+</html>
